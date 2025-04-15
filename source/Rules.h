@@ -5,6 +5,7 @@
 #include<tuple>
 #include<map>
 #include<fstream>
+#include<algorithm>
 
 using namespace std;
 
@@ -80,6 +81,10 @@ class Rules{
         tuple<int> qrCCIVersion10To26(int mode_type);
         tuple<int> qrCCIVersion27To40(int mode_type);
         tuple<int> calculateCodeWordsFromBits(int mode_type, int total_bits);
+        tuple<string> qrConvertToBits(string msg);
+        tuple<string> numericEncodeToBits(string msg);
+        tuple<string> alphanumericEncodeToBits(string msg);
+
 
         tuple<string, vector<string>> readFile(string file_url);
         tuple<int> createLookUpTableKey(int version_num, int ecc_level);

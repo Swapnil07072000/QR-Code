@@ -446,6 +446,23 @@ tuple<int> Rules::alphanumericEncodeData(string msg){
     return make_tuple(calculated_bits);
 }
 
+/**
+ * This function encode the numeric,alphanumeric,lowercase,uppercase, and other data which cannot be encoded in previous mode type of numeric and alphanumeric
+ * @param string msg
+ * @return array
+ */
+tuple<int> Rules::binaryEncodeData(string msg){
+    int calculated_bits = 0;
+    try{
+        /* code */
+        int msg_len = msg.length();
+        calculated_bits = (msg_len*8);
+    }catch(exception& e){
+        std::cerr << e.what() << '\n';
+    }
+    return make_tuple(calculated_bits);
+}
+
 
 /**
  * This function calculate the msg data bits according to the
@@ -468,6 +485,7 @@ tuple<int> Rules::messageDataBits(string msg, int version_num){
             break;
             default:
             case DataType::BINARY:
+                tie(total_bits) = Rules::binaryEncodeData(msg);
             break;
             case DataType::KANJI:
             break;
@@ -479,6 +497,66 @@ tuple<int> Rules::messageDataBits(string msg, int version_num){
     }
     return make_tuple(total_bits);
 }
+
+
+/**
+ * This function convert the numeric data to binary
+ * @param string msg
+ * @return array
+ * Group of 3: 10 bits
+ * Group of 2: 7 bits
+ * Group of 1: 4 bits
+ */
+tuple<string> Rules::numericEncodeToBits(string msg){
+    string data_bits = "";
+    try{
+        /* code */
+        vector<string> group_of_3;
+        int cnt = 1;
+        string group_3_str = "";
+        for(char ch: msg){
+            if(cnt > 3){
+                group_of_3.push_back(group_3_str);
+                cnt = 1;
+                group_3_str = "";
+            }
+            group_3_str += ch;
+            cnt = cnt+1;
+        }
+        if(group_3_str != ""){
+            group_of_3.push_back(group_3_str);
+            group_3_str = "";
+        }
+        vector<vector<int>> binary_group_list;
+        for(string x: group_of_3){
+            int str_num = stoi(x);
+            vector<int> rem_list;
+            while(true){
+                int rem = str_num%2;
+                int quo = str_num/2;
+                rem_list.push_back(rem);
+                if(quo == 0){
+                    break;
+                }
+                str_num = quo;
+            }
+            reverse(rem_list.begin(), rem_list.end());
+            binary_group_list.push_back(rem_list);
+        }
+        
+        for(vector<int> x: binary_group_list){
+            for(int y: x){
+                cout<<y;
+            }
+            cout<<endl;
+        }
+        
+    }catch(exception& e){
+        std::cerr << e.what() << '\n';
+    }
+    return make_tuple(data_bits);
+}
+
 
 /**
  * Get the QR version
@@ -507,6 +585,27 @@ tuple<int> Rules::qrVersion(string message, int ec_level, double ec_level_per){
 		//
 	}
 	return make_tuple(version_num);
+}
+
+/**
+ * General function to convert the msg to bits by its mode type
+ * @param string msg
+ * @return array
+ */
+tuple<string> Rules::qrConvertToBits(string msg){
+    string total_bits = "";
+    try{
+        /* code */
+        string calculated_bits = "";
+        switch(this->mode_type){
+            case DataType::NUMERIC:
+                tie(calculated_bits) = Rules::numericEncodeToBits(msg);
+            break;
+        }
+    }catch(exception& e){
+        std::cerr << e.what() << '\n';
+    }
+    return make_tuple(total_bits);
 }
 
 /** 
@@ -821,5 +920,6 @@ tuple<int> Rules::encodeData(string message, int type){
     cout<<"Error Correction Level: "<<this->ec_level<<" "<<ec_level_per<<endl;
     Rules::qrVersion(message, ec_level, ec_level_per);
     cout<<"Version: "<<this->version_num<<endl;
+    Rules::qrConvertToBits(message);
     return make_tuple(type);
 }
