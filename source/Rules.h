@@ -22,9 +22,12 @@ enum DataType{
     KANJI,
     ECI
 };
+
 class Rules{
     private:
         string msg = "";
+        int msg_len = INT_MIN;
+        int msg_len_in_bits = 0;
         int ec_level = 1;
         int modules = 0;
         int total_modules = 0;
@@ -36,8 +39,10 @@ class Rules{
         int version_num = 1;
         string mode_bits = "";
         int cci_num = 0;
+        string cci_num_bits_padded = "";
         int calculated_msg_data_bits = 0;
         map<int, map<string, string>> parsed_look_up_table;
+        vector<string> binary_encoded_data;
         /**
          * Step 1:
          * This function check the type of
@@ -82,9 +87,13 @@ class Rules{
         tuple<int> qrCCIVersion27To40(int mode_type);
         tuple<int> calculateCodeWordsFromBits(int mode_type, int total_bits);
         tuple<string> qrConvertToBits(string msg);
+        tuple<int, string, vector<int>> qrGetBinaryBitsList(int str_num);
         tuple<string> numericEncodeToBits(string msg);
+        tuple<vector<string>> groupNumericTypeDataInThree(string msg);
+        tuple<vector<string>> calculateBinaryBitsForNumericType(vector<string> group_of_3);
         tuple<string> alphanumericEncodeToBits(string msg);
-
+        void printBinaryEncodedData(vector<string> binary_encoded_data);
+        tuple<string> qrPaddedCharacterCountIndicator(string msg);
 
         tuple<string, vector<string>> readFile(string file_url);
         tuple<int> createLookUpTableKey(int version_num, int ecc_level);

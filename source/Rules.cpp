@@ -200,6 +200,8 @@ tuple<int, string> Rules::qrTypeMode(int mode_type=0){
     return make_tuple(mode, mode_bits);
 }
 
+
+
 /**
  * Get the Character Count Indicator
  */
@@ -208,11 +210,14 @@ tuple<int> Rules::qrCharacterCountIndicator(int version_num){
     try{
         /* code */
         int batch = 1;
+        /*
         if(version_num >= 1 && version_num <= 9){
             batch = 1;
-        }else if(version_num >= 10 && version_num <= 26){
+        }else
+        */ 
+        if(version_num >= 10 && version_num <= 26){
             batch = 2;
-        }else{
+        }else if(version_num > 27){
             batch = 3;
         }
         int mode_type = this->mode_type;
@@ -230,6 +235,7 @@ tuple<int> Rules::qrCharacterCountIndicator(int version_num){
     }catch(exception& e){
         std::cerr << e.what() << '\n';
     }
+    cout<<"Character Count Indicator: "<<cci_num<<endl;
     return make_tuple(cci_num);
 }
 
@@ -498,20 +504,15 @@ tuple<int> Rules::messageDataBits(string msg, int version_num){
     return make_tuple(total_bits);
 }
 
-
 /**
- * This function convert the numeric data to binary
+ * This function group the data in group of 3, it is used in numeric type case
  * @param string msg
- * @return array
- * Group of 3: 10 bits
- * Group of 2: 7 bits
- * Group of 1: 4 bits
+ * @return tuple
  */
-tuple<string> Rules::numericEncodeToBits(string msg){
-    string data_bits = "";
+tuple<vector<string>> Rules::groupNumericTypeDataInThree(string msg){
+    vector<string> group_of_3;
     try{
         /* code */
-        vector<string> group_of_3;
         int cnt = 1;
         string group_3_str = "";
         for(char ch: msg){
@@ -527,34 +528,167 @@ tuple<string> Rules::numericEncodeToBits(string msg){
             group_of_3.push_back(group_3_str);
             group_3_str = "";
         }
+    }catch(exception& e){
+        std::cerr << e.what() << '\n';
+        group_of_3.clear();
+    }
+    return make_tuple(group_of_3);
+}
+
+/**
+ * This function does the calculation of converting the groups of numeric type data in binary format
+ * @param 
+ * 
+ */
+tuple<vector<string>> Rules::calculateBinaryBitsForNumericType(vector<string> group_of_3){
+    vector<string> binary_group_of_3_str_list;
+    try{
         vector<vector<int>> binary_group_list;
+        
         for(string x: group_of_3){
             int str_num = stoi(x);
+            int rem_bits = 0;
+            string group_of_3_str_binary = "";
             vector<int> rem_list;
-            while(true){
-                int rem = str_num%2;
-                int quo = str_num/2;
-                rem_list.push_back(rem);
-                if(quo == 0){
-                    break;
-                }
-                str_num = quo;
-            }
+            tie(rem_bits, group_of_3_str_binary, rem_list) = this->qrGetBinaryBitsList(str_num);
             reverse(rem_list.begin(), rem_list.end());
             binary_group_list.push_back(rem_list);
+            int diff = 0;
+            string add_diff = "";
+            int group_3_len = group_of_3_str_binary.length();
+            if(x.length() == 3){
+                diff = (10-group_3_len);
+            }else if(x.length() == 2){
+                diff = (7-group_3_len);
+            }else{
+                diff = (4-group_3_len);
+            }
+            while(diff > 0){
+                add_diff += '0';
+                diff = diff-1;
+            }
+            group_of_3_str_binary = (add_diff+group_of_3_str_binary);
+            binary_group_of_3_str_list.push_back(group_of_3_str_binary);            
         }
-        
+
+    }catch(exception &e){
+
+    }
+    return make_tuple(binary_group_of_3_str_list);
+}
+
+
+/**
+This function converts the string number to binary bits
+*/
+tuple<int, string, vector<int>> Rules::qrGetBinaryBitsList(int str_num){
+    vector<int> rem_list;
+    int rem_bits = 0;
+    string rem_bits_str = "";
+    try{
+        while(true){
+            int rem = str_num%2;
+            int quo = str_num/2;
+            rem_list.push_back(rem);
+            if(quo == 0){
+                break;
+            }
+            str_num = quo;
+        }
+        reverse(rem_list.begin(), rem_list.end());
+        for(int rem: rem_list){
+            rem_bits = (rem_bits*10)+rem;
+        }
+        for(int y: rem_list){
+            rem_bits_str += (y+'0');
+        }
+        this->msg_len_in_bits = rem_bits;
+    }catch(exception& e){
+
+    }
+    return make_tuple(rem_bits, rem_bits_str, rem_list);
+}
+
+
+
+/**
+ * This function convert the numeric data(string msg) to binary
+ * @param string msg
+ * @return array
+ * Group of 3: 10 bits
+ * Group of 2: 7 bits
+ * Group of 1: 4 bits
+ */
+tuple<string> Rules::numericEncodeToBits(string msg){
+    string data_bits = "";
+    try{
+        /* code */
+        vector<string> group_of_3;
+        vector<string> binary_group_of_3_str_list;
+        int cnt = 1;
+        tie(group_of_3) = this->groupNumericTypeDataInThree(msg);
+        tie(binary_group_of_3_str_list) = this->calculateBinaryBitsForNumericType(group_of_3);
+        /*
         for(vector<int> x: binary_group_list){
             for(int y: x){
                 cout<<y;
             }
             cout<<endl;
         }
-        
+        */
+       this->binary_encoded_data = binary_group_of_3_str_list;
+       this->printBinaryEncodedData(this->binary_encoded_data); 
+       cout<<"Mode Bits: "<<this->mode_bits<<endl; 
+       cout<<"Character Count Indicator bits: "<<this->cci_num<<endl;
     }catch(exception& e){
         std::cerr << e.what() << '\n';
     }
     return make_tuple(data_bits);
+}
+
+/**
+This function paddes the character count indicator
+ */
+tuple<string> Rules::qrPaddedCharacterCountIndicator(string msg){
+    string cci_num_bits_padded = "";
+    try{
+        vector<int> rem_list;
+        int msg_len = msg.length();
+        int rem_bits = 0;
+        string rem_bits_str = "";
+        tie(rem_bits, rem_bits_str, rem_list) = this->qrGetBinaryBitsList(msg_len);
+        /*
+        for(int x: rem_list){
+            cout<<x<<endl;
+        }
+        */
+        cout<<"Rem Bits: "<<rem_bits<<endl;
+        cout<<"Rem Bits String: "<<rem_bits_str<<endl;
+        int cci_num = this->cci_num;
+        int present_bits = rem_bits_str.length();
+        int diff = (cci_num-present_bits);
+        while(diff > 0){
+            cci_num_bits_padded += '0';
+            diff = diff-1;
+        }
+        cci_num_bits_padded += rem_bits_str;
+        this->cci_num_bits_padded = cci_num_bits_padded;
+        cout<<"CCI Bits Padded: "<<this->cci_num_bits_padded<<endl;
+    }catch(exception& e){
+
+    }
+    return make_tuple(cci_num_bits_padded);
+}
+
+/**
+Print Binary encoded data
+ */
+void Rules::printBinaryEncodedData(vector<string> binary_encoded_data){
+    cout<<"Binary Encoded Data: "<<endl;
+    for(string tmp_str: binary_encoded_data){
+        cout<<tmp_str<<endl;
+    }
+    return;
 }
 
 
@@ -921,5 +1055,6 @@ tuple<int> Rules::encodeData(string message, int type){
     Rules::qrVersion(message, ec_level, ec_level_per);
     cout<<"Version: "<<this->version_num<<endl;
     Rules::qrConvertToBits(message);
+    Rules::qrPaddedCharacterCountIndicator(message);
     return make_tuple(type);
 }
