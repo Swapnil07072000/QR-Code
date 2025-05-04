@@ -54,14 +54,18 @@ bool Rules::isAlphaNumeric(string &message){
             temp += ch;
             if((ascii_value >= 113 && ascii_value <= 138) || (Rules::isNumeric(temp))){
                 continue;
-            } 
+            }
+            // cout<<"Char: "<<ch<<" "<<ascii_value<<endl;
+            bool is_symbol = false;
             for(int x: symbolsASCII){
                 if(x == ascii_value){
-                    continue;
+                    is_symbol = true;
+                    break;
                 }
-                is_valid = false;
             }
+            is_valid = is_symbol;
         }
+        // cout<<"Is Valid: "<<is_valid<<endl;
     }catch(exception& e){
         std::cerr << e.what() << '\n';
         is_valid = false;
@@ -426,6 +430,7 @@ tuple<int> Rules::numericEncodeData(string msg){
     }catch(exception& e){
         std::cerr << e.what() << '\n';
     }
+    // cout<<"Numeric Calculated Bits: "<<calculated_bits<<endl;
     return make_tuple(calculated_bits);
 }
 
@@ -496,8 +501,11 @@ tuple<int> Rules::messageDataBits(string msg, int version_num){
             case DataType::KANJI:
             break;
         }
+        this->original_msg_bits_cnt = total_bits;
+        cout<<"Calculted Original Bits: "<<this->original_msg_bits_cnt<<endl;
         total_bits += (this->mode+this->cci_num);
-        cout<<"Calculted Bits: "<<total_bits<<endl;
+        this->original_mode_cci_num_cnt = total_bits;
+        cout<<"Calculted Original Bits Plus Mode and CCI num: "<<this->original_mode_cci_num_cnt<<endl;
     }catch(exception& e){
         std::cerr << e.what() << '\n';
     }
@@ -544,7 +552,7 @@ tuple<vector<string>> Rules::calculateBinaryBitsForNumericType(vector<string> gr
     vector<string> binary_group_of_3_str_list;
     try{
         vector<vector<int>> binary_group_list;
-        
+        int encoded_data_bits_cnt = 0;
         for(string x: group_of_3){
             int str_num = stoi(x);
             int rem_bits = 0;
@@ -556,6 +564,7 @@ tuple<vector<string>> Rules::calculateBinaryBitsForNumericType(vector<string> gr
             int diff = 0;
             string add_diff = "";
             int group_3_len = group_of_3_str_binary.length();
+            encoded_data_bits_cnt += group_3_len;
             if(x.length() == 3){
                 diff = (10-group_3_len);
             }else if(x.length() == 2){
@@ -570,7 +579,7 @@ tuple<vector<string>> Rules::calculateBinaryBitsForNumericType(vector<string> gr
             group_of_3_str_binary = (add_diff+group_of_3_str_binary);
             binary_group_of_3_str_list.push_back(group_of_3_str_binary);            
         }
-
+        this->encoded_data_bits_cnt = encoded_data_bits_cnt;
     }catch(exception &e){
 
     }
@@ -609,6 +618,157 @@ tuple<int, string, vector<int>> Rules::qrGetBinaryBitsList(int str_num){
     return make_tuple(rem_bits, rem_bits_str, rem_list);
 }
 
+/**
+This function add terminator bits max upto to 4 bits if the length of encoded data bits is smaller than required total data bits
+*/
+tuple<string> Rules::addTerminatorBits(){
+    int max_bits = 4;
+    int cnt = 0;
+    string terminator = "";
+    try{
+        int total_data_bits = this->total_data_bits;
+        int encoded_data_bits_cnt = this->encoded_data_bits_cnt;
+        while(cnt < 4){
+            if(encoded_data_bits_cnt >= total_data_bits){
+                break;
+            }
+            terminator += '0';
+            cnt = cnt+1;
+        }
+        if(terminator != ""){
+            vector<string> binary_encoded_data = this->binary_encoded_data;
+            int data_len = binary_encoded_data.size();
+            string last_elem = binary_encoded_data[data_len-1];
+            last_elem += terminator;
+            binary_encoded_data[data_len-1] = last_elem;
+            this->binary_encoded_data_with_terminator = binary_encoded_data;
+        }
+        this->original_mode_cci_num_terminator_cnt = (this->original_mode_cci_num_cnt+(terminator.length()));
+        cout<<"Original With Mode, CCI Num and terminator: "<<this->original_mode_cci_num_terminator_cnt<<endl;
+        cout<<"Terminator: "<<terminator<<endl;
+    }catch(exception& e){
+
+    }
+    return make_tuple(terminator);
+}
+
+/**
+This function divides the encoded data bits in group of 8 bits and add 0's at the end to make the bits the multiple of 8 
+*/
+tuple<vector<string>> Rules::qrGroupDataIn8Bits(){
+    int max_group_size = 8;
+    vector<string> binary_encoded_data_grouped;
+    try{
+        vector<string> binary_encoded_data_with_terminator = this->binary_encoded_data_with_terminator;
+        string prev_bits = "";
+        int pending_bits_cnt = 0;
+        int encoded_data_len = binary_encoded_data_with_terminator.size();
+        for(int x=0; x<encoded_data_len; x++){
+            string bits_string = binary_encoded_data_with_terminator[x];
+            int bits_len = bits_string.length();
+            int cnt = 0;
+            string tmp_str = "";
+            tmp_str += prev_bits;
+            prev_bits = "";
+            int threshold = (max_group_size-pending_bits_cnt);
+            pending_bits_cnt = 0;
+            for(char ch: bits_string){
+                if(cnt < threshold){
+                    tmp_str += ch;
+                }else {
+                    prev_bits += ch;
+                    pending_bits_cnt = (pending_bits_cnt+1);
+                }
+                cnt = cnt+1;
+            }
+            binary_encoded_data_grouped.push_back(tmp_str);
+        }
+        if(pending_bits_cnt > 0){
+            cout<<"Pending Bits count: "<<pending_bits_cnt<<endl;
+            string padded_str = "";
+            if(pending_bits_cnt > max_group_size){
+                int y = 0;
+                string tmp_str = "";
+                for(int x=0; x<pending_bits_cnt; x++){
+                    if(x < max_group_size){
+                        padded_str += prev_bits[x];
+                    }else{
+                        tmp_str += prev_bits[x];
+                        y = y+1;
+                    }
+                }
+                binary_encoded_data_grouped.push_back(padded_str);
+                pending_bits_cnt = y;
+                padded_str = tmp_str;
+            }else{
+                padded_str = prev_bits;
+            }
+            this->original_mode_cci_num_terminator_grouped_cnt = this->original_mode_cci_num_terminator_cnt;
+            if(pending_bits_cnt < max_group_size){
+                int diff = (max_group_size-pending_bits_cnt);
+                this->original_mode_cci_num_terminator_grouped_cnt = this->original_mode_cci_num_terminator_grouped_cnt+diff;
+                while(diff > 0){
+                    padded_str += '0';
+                    diff = diff-1;
+                }
+            }
+            binary_encoded_data_grouped.push_back(padded_str);
+        }
+        this->printBinaryEncodedData(binary_encoded_data_with_terminator);
+        this->binary_encoded_data_grouped = binary_encoded_data_grouped;
+        cout<<"Grouped Encoded data: "<<endl;
+        this->printBinaryEncodedData(this->binary_encoded_data_grouped);
+    }catch(exception& e){
+
+    }
+    return make_tuple(binary_encoded_data_grouped);
+}
+
+/**
+This function pad's the remianing bits
+*/
+tuple<string> Rules::qrPaddRemainingBits(){
+    string padded_bits = "";
+    //236
+    const string padding_bits_236 = "11101100";
+    const string padding_bits_17 = "00010001";
+    try{
+        int diff = 0;
+        int diff_grouped = 0;
+        int diff_grouped_without_mode = 0;
+        vector<string> padded_bits_list;
+        vector<string> binary_encoded_data_grouped_padded;
+        vector<string> binary_encoded_data_grouped = this->binary_encoded_data_grouped;
+        cout<<this->total_data_bits<<" "<<this->original_mode_cci_num_terminator_grouped_cnt<<endl;
+        diff = (this->total_data_bits-this->original_mode_cci_num_terminator_grouped_cnt);
+        this->original_mode_cci_num_terminator_grouped_padded_cnt = this->original_mode_cci_num_terminator_grouped_cnt;
+        if(diff > 0){
+            diff_grouped = (diff/8);
+            cout<<"Diff: "<<diff<<endl;
+            int diff_grouped_without_mode = (diff_grouped-4);
+            cout<<"Diff Grouped: "<<diff_grouped_without_mode<<endl;
+            int jump = (8*2);
+            while(diff_grouped_without_mode > 0){
+                padded_bits_list.push_back(padding_bits_236);
+                padded_bits_list.push_back(padding_bits_17);
+                diff_grouped_without_mode = diff_grouped_without_mode-jump;
+            }
+            // cout<<"<!-------!>"<<endl;
+            // this->printBinaryEncodedData(padded_bits_list);
+            for(string pad_str: padded_bits_list){
+                this->original_mode_cci_num_terminator_grouped_cnt += 8;
+                binary_encoded_data_grouped.push_back(pad_str);
+            }
+        }
+        this->binary_encoded_data_grouped_padded = binary_encoded_data_grouped;
+        cout<<"Last Padded: "<<this->original_mode_cci_num_terminator_grouped_padded_cnt<<endl;
+        cout<<"<!-------!>"<<endl;
+        this->printBinaryEncodedData(this->binary_encoded_data_grouped_padded);
+    }catch(exception& e){
+
+    }
+    return make_tuple(padded_bits);
+}
 
 
 /**
@@ -637,7 +797,7 @@ tuple<string> Rules::numericEncodeToBits(string msg){
         }
         */
        this->binary_encoded_data = binary_group_of_3_str_list;
-       this->printBinaryEncodedData(this->binary_encoded_data); 
+    //    this->printBinaryEncodedData(this->binary_encoded_data); 
        cout<<"Mode Bits: "<<this->mode_bits<<endl; 
        cout<<"Character Count Indicator bits: "<<this->cci_num<<endl;
     }catch(exception& e){
@@ -869,7 +1029,7 @@ tuple<int> Rules::calculateQRVersion(int version_num, string msg, int ec_level, 
         Rules::qrDataCodeWords(version_num, this->total_modules, this->total_codewords);
         cout<<"Data Codewords: "<<this->data_codewords<<endl;
         Rules::qrDataBits(data_codewords);
-        // cout<<"Data Bits: "<<this->total_data_bits<<endl;
+        cout<<"Data Bits: "<<this->total_data_bits<<endl;
     
     }catch(exception& e){
         std::cerr << e.what() << '\n';
@@ -1056,5 +1216,8 @@ tuple<int> Rules::encodeData(string message, int type){
     cout<<"Version: "<<this->version_num<<endl;
     Rules::qrConvertToBits(message);
     Rules::qrPaddedCharacterCountIndicator(message);
+    Rules::addTerminatorBits();
+    Rules::qrGroupDataIn8Bits();
+    Rules::qrPaddRemainingBits();
     return make_tuple(type);
 }

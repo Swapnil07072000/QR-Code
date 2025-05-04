@@ -34,15 +34,24 @@ class Rules{
         int total_codewords = 0;
         int ec_codewords = 0;
         int data_codewords = 0;
+        int original_msg_bits_cnt = 0;
+        int original_mode_cci_num_cnt = 0;
+        int original_mode_cci_num_terminator_cnt = 0;
+        int original_mode_cci_num_terminator_grouped_cnt = 0;
+        int original_mode_cci_num_terminator_grouped_padded_cnt = 0;
         int total_data_bits = 0;
         int mode = 0, mode_type=3;
         int version_num = 1;
         string mode_bits = "";
         int cci_num = 0;
+        int encoded_data_bits_cnt = 0;
         string cci_num_bits_padded = "";
         int calculated_msg_data_bits = 0;
         map<int, map<string, string>> parsed_look_up_table;
         vector<string> binary_encoded_data;
+        vector<string> binary_encoded_data_with_terminator;
+        vector<string> binary_encoded_data_grouped;
+        vector<string> binary_encoded_data_grouped_padded;
         /**
          * Step 1:
          * This function check the type of
@@ -94,6 +103,9 @@ class Rules{
         tuple<string> alphanumericEncodeToBits(string msg);
         void printBinaryEncodedData(vector<string> binary_encoded_data);
         tuple<string> qrPaddedCharacterCountIndicator(string msg);
+        tuple<string> addTerminatorBits();
+        tuple<vector<string>> qrGroupDataIn8Bits();
+        tuple<string> qrPaddRemainingBits();
 
         tuple<string, vector<string>> readFile(string file_url);
         tuple<int> createLookUpTableKey(int version_num, int ecc_level);
