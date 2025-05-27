@@ -6,6 +6,7 @@
 #include<map>
 #include<fstream>
 #include<algorithm>
+#include<climits>
 
 using namespace std;
 
@@ -52,7 +53,8 @@ class Rules{
         vector<string> binary_encoded_data_with_terminator;
         vector<string> binary_encoded_data_grouped;
         vector<string> binary_encoded_data_grouped_padded;
-        /**
+        vector<string> binary_encoded_data_cci_num_mode_bits;
+		/**
          * Step 1:
          * This function check the type of
          * text 
@@ -103,7 +105,8 @@ class Rules{
         tuple<string> alphanumericEncodeToBits(string msg);
         void printBinaryEncodedData(vector<string> binary_encoded_data);
         tuple<string> qrPaddedCharacterCountIndicator(string msg);
-        tuple<string> addTerminatorBits();
+        tuple<vector<string>> mergeDataAndCCINumAndMode();
+		tuple<string> addTerminatorBits();
         tuple<vector<string>> qrGroupDataIn8Bits();
         tuple<string> qrPaddRemainingBits();
 
