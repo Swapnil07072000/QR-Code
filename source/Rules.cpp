@@ -1064,7 +1064,7 @@ tuple<int> Rules::calculateQRVersion(int version_num, string msg, int ec_level, 
         Rules::qrCodeWords(version_num, ec_level);
         // cout<<"Total Codewords: "<<this->total_codewords<<endl;
         Rules::qrECCodeWords(version_num, ec_level);
-        // cout<<"ECC Codewords: "<<this->ec_codewords<<endl;
+        cout<<"ECC Codewords: "<<this->ec_codewords<<endl;
         Rules::qrDataCodeWords(version_num, this->total_modules, this->total_codewords);
         cout<<"Data Codewords: "<<this->data_codewords<<endl;
         Rules::qrDataBits(data_codewords);
@@ -1281,3 +1281,11 @@ tuple<int> Rules::encodeData(string message, int type){
     Rules::qrPaddRemainingBits();
     return make_tuple(type);
 }
+
+/**
+Step - 3
+*/
+//tuple<int> Rules:
+
+
+
