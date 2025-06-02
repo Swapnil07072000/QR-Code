@@ -1,5 +1,5 @@
 #include"Rules.h"
-
+#include"Polynomial.h"
 
 // Rules(string msg="", int ec_level=1){
 //     this->msg = msg;
@@ -1285,7 +1285,16 @@ tuple<int> Rules::encodeData(string message, int type){
 /**
 Step - 3
 */
-//tuple<int> Rules:
-
+tuple<int> Rules::generateECCodes(){
+	Polynomial polObj;
+	polObj.logAndAntiLog();
+	int idx = 0;
+	tie(idx) = Rules::createLookUpTableKey(this->version_num, this->ec_level);
+	cout<<"Version Key: "<<idx<<endl;
+	//this->binary_encoded_data_cci_num_mode_bits
+	polObj.convertEncodedBinaryToDecimal(this->binary_encoded_data_cci_num_mode_bits);
+	//polObj.generateECCodes(this->ec_codewords);
+	return make_tuple(1);
+}
 
 

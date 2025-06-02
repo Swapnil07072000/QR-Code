@@ -123,4 +123,5 @@ class Rules{
 
         tuple<int> checkTextType(string message=NULL);
         tuple<int> encodeData(string message, int type=0);
+		tuple<int> generateECCodes();
 };

@@ -12,7 +12,15 @@ Further we will implement the phases
 
 Concepts we should know
 1. Euler's 	totient function
-2. Galois fields(GF) [0-256]
+2. Galois fields(GF) [0-255]
+
+Galois Field GF(256)
+- This field is cyclic in nature.
+- -ve number is also considered as +ve
+- Numbers fall between [0-255], '[', ']' is inclusive and ')','(' is exclusive
+- In this field addition and subtraction as performed by XOR-ing the numbers- In this field, 2^n = x, where 
+	- if x > 255 then x^285
+	- if n > 255 then x%255
 
 
 Already Implemented code:
