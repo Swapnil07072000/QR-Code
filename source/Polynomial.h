@@ -2,6 +2,8 @@
 #include<tuple>
 #include<vector>
 #include<math.h>
+#include<map>
+
 
 using namespace std;
 
@@ -50,6 +52,6 @@ class Polynomial{
 	/**
 	This function converts the binary encoded data string to integer
 	**/
-	tuple<vector<int>> convertEncodedBinaryToDecimal(vector<string> binary_encoded_data);
+	tuple<vector<int>> convertEncodedBinaryToDecimal(vector<string> split_encoded_data_in_groups);
 
 };

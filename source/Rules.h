@@ -40,7 +40,8 @@ class Rules{
         int original_mode_cci_num_terminator_cnt = 0;
         int original_mode_cci_num_terminator_grouped_cnt = 0;
         int original_mode_cci_num_terminator_grouped_padded_cnt = 0;
-        int total_data_bits = 0;
+        int character_capacity = 0;
+		int total_data_bits = 0;
         int mode = 0, mode_type=3;
         int version_num = 1;
         string mode_bits = "";
@@ -109,6 +110,8 @@ class Rules{
 		tuple<string> addTerminatorBits();
         tuple<vector<string>> qrGroupDataIn8Bits();
         tuple<string> qrPaddRemainingBits();
+		
+		tuple<vector<string>> splitEncodedDataInGroups();
 
         tuple<string, vector<string>> readFile(string file_url);
         tuple<int> createLookUpTableKey(int version_num, int ecc_level);

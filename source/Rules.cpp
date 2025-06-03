@@ -900,20 +900,29 @@ void Rules::printBinaryEncodedData(vector<string> binary_encoded_data){
 tuple<int> Rules::qrVersion(string message, int ec_level, double ec_level_per){
 	int version_num = 1;
     try{
+		int idx = 0;
 		//
         for(int x=1; x<=40; x++){
             int calculated_bits = 0;
             // cout<<"Version "<<x<<endl;
             Rules::calculateQRVersion(x, message, ec_level, ec_level_per);
             tie(calculated_bits) = Rules::messageDataBits(message, x);
-            if(calculated_bits <= this->total_data_bits){
+            //cout<<"Total -- Bits: "<<this->total_data_bits<<endl;
+			if(calculated_bits <= this->total_data_bits){
                 version_num = x;
                 break;
             }
             // cout<<"<!----->"<<endl;
         }
         this->version_num = version_num;
-        
+       	//map<int, map<string, string>> parsed_look_up;
+		//map<string, string> parsed_look_up_data;
+		//tie(idx) = Rules::createLookUpTableKey(this->version_num, this->ec_level);	
+        //string look_up_key = "data_code_words";
+        //string data_codewords_str  = "";
+        //tie(data_codewords_str) = Rules::fetchLookUpTableData(idx, look_up_key);
+        //int data_codewords = stoi(data_codewords_str);
+		//this->data_codewords = data_codewords;
 	}catch(exception &e){
 		//
 	}
@@ -977,6 +986,7 @@ tuple<int> Rules::qrCodeWords(int version_num, int ec_level){
         tie(code_word_str) = Rules::fetchLookUpTableData(idx, look_up_key);
         total_codewords = stoi(code_word_str);
         this->total_codewords = total_codewords;
+		this->data_codewords = total_codewords;
     }catch(exception& e){
         std::cerr << e.what() << '\n';
     }
@@ -1014,7 +1024,7 @@ tuple<int>  Rules::qrECCodeWords(int version_num, int ec_level){
  * @return array
  */
 tuple<int>  Rules::qrDataCodeWords(int version_num, int total_modules, int total_codewords){
-    int data_codewords = 0;
+    int character_capacity = 0;
     try{
         int codewords_bits = (total_codewords*8);
         int mode = 0, cci_num = 0;
@@ -1026,13 +1036,14 @@ tuple<int>  Rules::qrDataCodeWords(int version_num, int total_modules, int total
         sum_mode_cci_num = this->mode+this->cci_num;
         // cout<<"Sum: "<<sum_mode_cci_num<<endl;
         calculated_bits = (codewords_bits-sum_mode_cci_num);
-        tie(data_codewords) = Rules::calculateCodeWordsFromBits(0, calculated_bits);
+        tie(character_capacity) = Rules::calculateCodeWordsFromBits(0, calculated_bits);
         // data_codewords = total_codewords-ec_codewords;
-        this->data_codewords = data_codewords;
+        //this->data_codewords = character_capacity;
+		this->character_capacity = character_capacity;
     }catch(exception& e){
         std::cerr << e.what() << '\n';
     }
-    return make_tuple(data_codewords);
+    return make_tuple(character_capacity);
 }
 
 /**
@@ -1147,6 +1158,10 @@ tuple<map<int, map<string, string>>> Rules::parseLookFileData(string file_data, 
                 }
                 tmp_str += ch;
             }
+			if(tmp_str != ""){
+				tokens.push_back(tmp_str);
+				tmp_str = "";
+			}
             // int idx = version_cnt*10+ec_cnt;
             int idx = 0;
             tie(idx) = Rules::createLookUpTableKey(version_cnt, ec_cnt);
@@ -1232,6 +1247,93 @@ tuple<int> Rules::textType(string message){
     return make_tuple(data_type);
 }
 
+
+
+	/**
+	This function check and divides the binary encoded data in
+	max 2 groups and min 1 groups with each group having
+	specific binary encoded data
+	**/
+	tuple<vector<string>> Rules::splitEncodedDataInGroups(){
+		vector<string> split_encoded_data_in_groups;
+		try{		
+			int idx = 0;
+			int max_groups = 2;
+			int cnt = 0;
+			int encoded_cnt = 0;
+			string look_up_key = "";
+			vector<string> blocks_in_group_key_list;
+			vector<string> data_codewords_in_group_key_list;
+			vector<int> no_of_blocks_in_group_list;
+			vector<int> no_of_data_codewords_in_block_list;
+			no_of_blocks_in_group_list.resize(2);
+			no_of_data_codewords_in_block_list.resize(2);
+			//blocks_in_group_key_list.resize(2);
+			//data_codewords_in_group_key_list.resize(2);
+
+			blocks_in_group_key_list.push_back("no_of_blocks_in_group_1");
+			blocks_in_group_key_list.push_back("no_of_blocks_in_group_2");
+			data_codewords_in_group_key_list.push_back("no_of_data_code_words_in_group_1");
+			data_codewords_in_group_key_list.push_back("no_of_data_code_words_in_group_2");
+
+			tie(idx) = Rules::createLookUpTableKey(this->version_num, this->ec_level);
+			cout<<"Version Key: "<<idx<<endl;
+			
+			for(string x: blocks_in_group_key_list){
+				string tmp_str = "";
+				tie(tmp_str) = Rules::fetchLookUpTableData(idx, x);
+				//cout<<"1: "<<x<<" - "<<tmp_str<<endl;
+				int tmp_num = 0;
+				if(tmp_str != ""){
+					tmp_num = stoi(tmp_str);
+				}
+				no_of_blocks_in_group_list.push_back(tmp_num);
+			}
+
+
+			for(string x: data_codewords_in_group_key_list){
+				string tmp_str = "";
+				tie(tmp_str) = Rules::fetchLookUpTableData(idx, x);
+						 	
+				//cout<<"2: "<<x<<" - "<<tmp_str<<endl;
+				int tmp_num = 0;
+				if(tmp_str != ""){
+					tmp_num = stoi(tmp_str);
+				}
+				no_of_data_codewords_in_block_list.push_back(tmp_num);
+			}
+			
+			while(cnt < max_groups){ //No. of groups
+				int no_blocks = no_of_blocks_in_group_list[cnt];
+				int block_cnt = 0;		
+				int no_data_codewords_for_block = no_of_data_codewords_in_block_list[cnt];
+				cout<<"Cnt: "<<cnt<<" Block: "<<no_blocks<<endl;
+				while(block_cnt < no_blocks){ //No. of block per group
+					int per_block_cnt = 0;
+					while(per_block_cnt < no_data_codewords_for_block){
+						cout<<"Cnt "<<cnt<<" Block Cnt: "<<block_cnt<<" Data Codewords: "<<no_data_codewords_for_block<<endl;
+						encoded_cnt = encoded_cnt+1;
+						per_block_cnt = per_block_cnt+1;
+					}
+					block_cnt = block_cnt+1;
+				}
+				cnt = cnt+1;
+			}
+
+			/*
+			for(auto x: look_up_table_data){
+				cout<<x.first<<" "<<x.second<<endl;
+			}
+			*/
+		}catch(exception& e){
+			cout<<"Error in split: "<<e.what()<<endl;
+			split_encoded_data_in_groups.clear();
+		}
+		return make_tuple(split_encoded_data_in_groups);
+	}
+
+
+
 /**
  * Step -1
  */
@@ -1286,11 +1388,9 @@ tuple<int> Rules::encodeData(string message, int type){
 Step - 3
 */
 tuple<int> Rules::generateECCodes(){
+	Rules::splitEncodedDataInGroups();
 	Polynomial polObj;
 	polObj.logAndAntiLog();
-	int idx = 0;
-	tie(idx) = Rules::createLookUpTableKey(this->version_num, this->ec_level);
-	cout<<"Version Key: "<<idx<<endl;
 	//this->binary_encoded_data_cci_num_mode_bits
 	polObj.convertEncodedBinaryToDecimal(this->binary_encoded_data_cci_num_mode_bits);
 	//polObj.generateECCodes(this->ec_codewords);

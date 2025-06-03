@@ -158,11 +158,12 @@
 	}
 
 
+
 	/**
 	This function will convert the encoded binary data to decimal
 	numbers
 	**/
-	tuple<vector<int>> Polynomial::convertEncodedBinaryToDecimal(vector<string> binary_encoded_data){
+	tuple<vector<int>> Polynomial::convertEncodedBinaryToDecimal(vector<string> split_binary_encoded_in_groups){
 		vector<int> encoded_decimal_data;
 		try{
 			/*
