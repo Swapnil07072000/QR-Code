@@ -1254,11 +1254,11 @@ tuple<int> Rules::textType(string message){
 	max 2 groups and min 1 groups with each group having
 	specific binary encoded data
 	**/
-	tuple<vector<string>> Rules::splitEncodedDataInGroups(){
-		vector<string> split_encoded_data_in_groups;
+	tuple<map<int, vector<string>>, map<int, vector<string>>> Rules::splitEncodedDataInGroups(){
+		//vector<string> split_encoded_data_in_groups;
 		try{		
 			int idx = 0;
-			int max_groups = 2;
+			const int max_groups = 2;
 			int cnt = 0;
 			int encoded_cnt = 0;
 			string look_up_key = "";
@@ -1266,10 +1266,13 @@ tuple<int> Rules::textType(string message){
 			vector<string> data_codewords_in_group_key_list;
 			vector<int> no_of_blocks_in_group_list;
 			vector<int> no_of_data_codewords_in_block_list;
-			no_of_blocks_in_group_list.resize(2);
-			no_of_data_codewords_in_block_list.resize(2);
+			vector<string> encoded_data_bits;
+			//no_of_blocks_in_group_list.resize(2);
+			//no_of_data_codewords_in_block_list.resize(2);
 			//blocks_in_group_key_list.resize(2);
 			//data_codewords_in_group_key_list.resize(2);
+	
+			encoded_data_bits = this->binary_encoded_data_grouped_padded;  
 
 			blocks_in_group_key_list.push_back("no_of_blocks_in_group_1");
 			blocks_in_group_key_list.push_back("no_of_blocks_in_group_2");
@@ -1287,10 +1290,17 @@ tuple<int> Rules::textType(string message){
 				if(tmp_str != ""){
 					tmp_num = stoi(tmp_str);
 				}
+				//cout<<"1: "<<tmp_num<<endl;
 				no_of_blocks_in_group_list.push_back(tmp_num);
 			}
-
-
+			
+			/*
+			cout<<"Blocks: "<<endl;
+			for(int z: no_of_blocks_in_group_list){
+				cout<<z<<endl;
+			}
+			*/
+		
 			for(string x: data_codewords_in_group_key_list){
 				string tmp_str = "";
 				tie(tmp_str) = Rules::fetchLookUpTableData(idx, x);
@@ -1302,34 +1312,126 @@ tuple<int> Rules::textType(string message){
 				}
 				no_of_data_codewords_in_block_list.push_back(tmp_num);
 			}
-			
+		
+		
+
 			while(cnt < max_groups){ //No. of groups
 				int no_blocks = no_of_blocks_in_group_list[cnt];
-				int block_cnt = 0;		
-				int no_data_codewords_for_block = no_of_data_codewords_in_block_list[cnt];
-				cout<<"Cnt: "<<cnt<<" Block: "<<no_blocks<<endl;
-				while(block_cnt < no_blocks){ //No. of block per group
-					int per_block_cnt = 0;
-					while(per_block_cnt < no_data_codewords_for_block){
-						cout<<"Cnt "<<cnt<<" Block Cnt: "<<block_cnt<<" Data Codewords: "<<no_data_codewords_for_block<<endl;
-						encoded_cnt = encoded_cnt+1;
-						per_block_cnt = per_block_cnt+1;
+				if(no_blocks > 0){
+
+					if(cnt == 0){
+						this->is_group_one_filled = true;
+					}else{
+						this->is_group_two_filled = true;
 					}
-					block_cnt = block_cnt+1;
+					int block_cnt = 0;
+					int no_data_codewords_for_block = no_of_data_codewords_in_block_list[cnt];
+					while(block_cnt < no_blocks){ //No. of block per group
+						int per_block_cnt = 0;
+						while(per_block_cnt < no_data_codewords_for_block){
+							string encoded_binary_string = encoded_data_bits[encoded_cnt];
+							//cout<<"En-Cnt: "<<encoded_cnt<<" - "<<encoded_binary_string<<endl;
+							if(cnt == 0){
+								this->group_one[block_cnt].push_back(encoded_binary_string);
+							}else{
+								this->group_two[block_cnt].push_back(encoded_binary_string);
+							}
+							encoded_cnt = encoded_cnt+1;
+							per_block_cnt = per_block_cnt+1;
+						}
+						block_cnt = block_cnt+1;
+					}
 				}
 				cnt = cnt+1;
 			}
 
+
 			/*
-			for(auto x: look_up_table_data){
-				cout<<x.first<<" "<<x.second<<endl;
+			cout<<"Group 1"<<endl;
+			for(auto x: this->group_one){
+				cout<<"Block "<<x.first<<endl;
+				vector<string> block_str;
+				block_str = x.second;
+				for(auto y: block_str){
+					cout<<"Block El: "<<y<<endl;
+				}
+			}
+			cout<<"Group 2"<<endl;
+			for(auto x: this->group_two){	
+				cout<<"Block "<<x.first<<endl;
+				vector<string> block_str;
+				block_str = x.second;
+				for(auto y: block_str){
+					cout<<"Block El: "<<y<<endl;
+				}
 			}
 			*/
 		}catch(exception& e){
 			cout<<"Error in split: "<<e.what()<<endl;
-			split_encoded_data_in_groups.clear();
+			//split_encoded_data_in_groups.clear();
 		}
-		return make_tuple(split_encoded_data_in_groups);
+		return make_tuple(this->group_one, this->group_two);
+	}
+
+
+	/**
+	This function converts the binary string to integer number
+	**/
+	tuple<int> Rules::convertBinaryToInteger(string binary_string){
+		int decimal_num = 0;
+		try{
+			int len = binary_string.length();
+			int cnt = len-1;
+			for(char ch: binary_string){
+				if(ch == '1'){
+					decimal_num += (this->antilogTable[cnt]); 
+				}
+				cnt = cnt-1;
+			}
+		}catch(exception& e){
+			cout<<"Error in binary to decimal"<<e.what()<<endl;
+			decimal_num = 0;
+		}
+		return make_tuple(decimal_num);
+	}
+
+	/**
+	This function converts the grouped-block encoded data in
+	each 8-bits to decimal
+	**/
+	tuple<map<int, vector<int>>, map<int, vector<int>>> Rules::convertBlockBinaryToDecimal(){
+		try{	
+			//cout<<"Group 1"<<endl;
+			for(auto x: this->group_one){
+				//cout<<"Block "<<x.first<<endl;
+				vector<string> block_str;
+				block_str = x.second;
+				for(auto y: block_str){
+					int decimal_num = 0;
+					tie(decimal_num) = Rules::convertBinaryToInteger(y);
+					this->group_one_decimal[x.first].push_back(decimal_num);
+					//cout<<"Block El: "<<y<<endl;
+					//cout<<"Block Num: "<<decimal_num<<endl;
+				}
+			}
+
+			//cout<<"Group 2"<<endl;
+			for(auto x: this->group_two){
+				//cout<<"Block "<<x.first<<endl;
+				vector<string> block_str;
+				block_str = x.second;
+				for(auto y: block_str){
+					int decimal_num = 0;
+					tie(decimal_num) = Rules::convertBinaryToInteger(y);
+					this->group_two_decimal[x.first].push_back(decimal_num);
+					//cout<<"Block El: "<<y<<endl;
+					//cout<<"Block Num: "<<decimal_num<<endl;
+				}
+			}
+		}catch(exception& e){
+			cout<<"Error in group decimal "<<e.what()<<endl;
+		}
+		return make_tuple(this->group_one_decimal, this->group_two_decimal);
 	}
 
 
@@ -1390,7 +1492,8 @@ Step - 3
 tuple<int> Rules::generateECCodes(){
 	Rules::splitEncodedDataInGroups();
 	Polynomial polObj;
-	polObj.logAndAntiLog();
+	tie(this->logTable, this->antilogTable) = polObj.logAndAntiLog();
+	Rules::convertBlockBinaryToDecimal();
 	//this->binary_encoded_data_cci_num_mode_bits
 	polObj.convertEncodedBinaryToDecimal(this->binary_encoded_data_cci_num_mode_bits);
 	//polObj.generateECCodes(this->ec_codewords);

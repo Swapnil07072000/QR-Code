@@ -55,6 +55,17 @@ class Rules{
         vector<string> binary_encoded_data_grouped;
         vector<string> binary_encoded_data_grouped_padded;
         vector<string> binary_encoded_data_cci_num_mode_bits;
+		
+		vector<int> logTable;
+		vector<int> antilogTable;	
+
+		bool is_group_one_filled = false;
+		bool is_group_two_filled = false;
+		map<int, vector<string>> group_one;
+		map<int, vector<string>> group_two;	
+		map<int, vector<int>> group_one_decimal;
+		map<int, vector<int>> group_two_decimal;
+
 		/**
          * Step 1:
          * This function check the type of
@@ -111,7 +122,9 @@ class Rules{
         tuple<vector<string>> qrGroupDataIn8Bits();
         tuple<string> qrPaddRemainingBits();
 		
-		tuple<vector<string>> splitEncodedDataInGroups();
+		tuple<map<int, vector<string>>, map<int, vector<string>>> splitEncodedDataInGroups();
+		tuple<map<int, vector<int>>, map<int, vector<int>>> convertBlockBinaryToDecimal();
+		tuple<int> convertBinaryToInteger(string binary_string);
 
         tuple<string, vector<string>> readFile(string file_url);
         tuple<int> createLookUpTableKey(int version_num, int ecc_level);
