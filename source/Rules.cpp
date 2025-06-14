@@ -770,6 +770,7 @@ tuple<string> Rules::qrPaddRemainingBits(){
     const string padding_bits_17 = "00010001";
     try{
         int diff = 0;
+		const int max_bits = 8;
         int diff_grouped = 0;
         int diff_grouped_without_mode = 0;
         vector<string> padded_bits_list;
@@ -778,7 +779,22 @@ tuple<string> Rules::qrPaddRemainingBits(){
         cout<<this->total_data_bits<<" "<<this->original_mode_cci_num_terminator_grouped_cnt<<endl;
         diff = (this->total_data_bits-this->original_mode_cci_num_terminator_grouped_cnt);
         this->original_mode_cci_num_terminator_grouped_padded_cnt = this->original_mode_cci_num_terminator_grouped_cnt;
-        if(diff > 0){
+        /* This will add zero is any remaining bits are not multiple of eight */
+		vector<string> binary_encoded_data_grouped_padded_rem;
+		for(string eight_bits: binary_encoded_data_grouped){
+			int bits_len = eight_bits.length();
+			int bit_diff = (max_bits-bits_len);
+			if(bit_diff > 0){
+				while(bit_diff > 0){
+					eight_bits += '0';
+					bit_diff = bit_diff-1;
+				}
+			}
+			binary_encoded_data_grouped_padded_rem.push_back(eight_bits);
+		}
+		binary_encoded_data_grouped = binary_encoded_data_grouped_padded_rem;
+
+		if(diff > 0){
             diff_grouped = (diff/8);
             cout<<"Diff: "<<diff<<endl;
             //int diff_grouped_without_mode = (diff_grouped-4);
@@ -902,13 +918,15 @@ tuple<int> Rules::qrVersion(string message, int ec_level, double ec_level_per){
     try{
 		int idx = 0;
 		//
+		int msg_len = message.length();
         for(int x=1; x<=40; x++){
             int calculated_bits = 0;
             // cout<<"Version "<<x<<endl;
             Rules::calculateQRVersion(x, message, ec_level, ec_level_per);
             tie(calculated_bits) = Rules::messageDataBits(message, x);
             //cout<<"Total -- Bits: "<<this->total_data_bits<<endl;
-			if(calculated_bits <= this->total_data_bits){
+			//if(calculated_bits <= this->total_data_bits){
+			if(msg_len <= this->character_capacity){
                 version_num = x;
                 break;
             }
@@ -1040,6 +1058,7 @@ tuple<int>  Rules::qrDataCodeWords(int version_num, int total_modules, int total
         // data_codewords = total_codewords-ec_codewords;
         //this->data_codewords = character_capacity;
 		this->character_capacity = character_capacity;
+		cout<<"Character Capacity: "<<this->character_capacity<<endl;
     }catch(exception& e){
         std::cerr << e.what() << '\n';
     }
@@ -1321,8 +1340,10 @@ tuple<int> Rules::textType(string message){
 
 					if(cnt == 0){
 						this->is_group_one_filled = true;
+						this->no_of_blocks_in_group_one = no_blocks;
 					}else{
 						this->is_group_two_filled = true;
+						this->no_of_blocks_in_group_two = no_blocks;
 					}
 					int block_cnt = 0;
 					int no_data_codewords_for_block = no_of_data_codewords_in_block_list[cnt];
@@ -1434,6 +1455,43 @@ tuple<int> Rules::textType(string message){
 		return make_tuple(this->group_one_decimal, this->group_two_decimal);
 	}
 
+/*
+This function reserves the matrix
+*/
+tuple<vector<vector<int>>> Rules::qrMatrixReserve(){
+	const int rows = this->modules;
+	const int cols = rows;
+	this->qr_matrix.reserve(rows);
+	for(int x=0; x<rows; x++){
+		vector<int> tmp_row;
+		tmp_row.reserve(cols);
+		this->qr_matrix.push_back(tmp_row);
+		for(int y=0; y<cols; y++){
+			this->qr_matrix[x].push_back(0);
+		}
+	}
+	return make_tuple(this->qr_matrix);
+}
+
+/**
+This function allocates the finder pattern in the
+QR matrix
+**/
+tuple<vector<vector<int>>> Rules::finderPatternAlignment(){
+	try{
+		for(int x=0; x<this->qr_matrix.size(); x++){
+			vector<int> tmp_s = this->qr_matrix[x];
+			for(int y=0; y<tmp_s.size(); y++){
+				cout<<tmp_s[y]<<" ";
+			}
+			cout<<endl;
+		}
+	}catch(exception& e){
+
+	}
+	return make_tuple(this->qr_matrix);
+}
+
 
 
 /**
@@ -1495,9 +1553,36 @@ tuple<int> Rules::generateECCodes(){
 	tie(this->logTable, this->antilogTable) = polObj.logAndAntiLog();
 	Rules::convertBlockBinaryToDecimal();
 	//this->binary_encoded_data_cci_num_mode_bits
-	polObj.convertEncodedBinaryToDecimal(this->binary_encoded_data_cci_num_mode_bits);
-	//polObj.generateECCodes(this->ec_codewords);
+	//polObj.convertEncodedBinaryToDecimal(this->binary_encoded_data_cci_num_mode_bits);
+	tie(this->group_one_ec_codes, this->group_two_ec_codes) = polObj.generateECCodes(this->ec_codewords, this->group_one_decimal, this->group_two_decimal);
+	cout<<"No of Blocks in Group One: "<<this->no_of_blocks_in_group_one<<endl;
+	cout<<"No of Blocks in Group two: "<<this->no_of_blocks_in_group_two<<endl;
 	return make_tuple(1);
 }
+
+/**
+Step - 4
+**/
+tuple<int> Rules::interLeaveDataAndECCodeWords(){
+	Polynomial polObj;
+	/* This interleaving part we need to implement just created the functions */
+	if(this->no_of_blocks_in_group_one > 1 && this->no_of_blocks_in_group_two > 1){
+		polObj.interleaveDataCodewords(this->group_one_decimal, this->group_two_decimal);
+		polObj.interleaveECCodewords(this->group_one_ec_codes, this->group_two_ec_codes);
+	}
+	return make_tuple(1);
+}
+
+/**
+Step - 5
+**/
+tuple<int> Rules::modulePlacement(){
+	Rules::qrMatrixReserve();
+	Rules::finderPatternAlignment();
+	return make_tuple(1);
+}
+
+
+
 
 

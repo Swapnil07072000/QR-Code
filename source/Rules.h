@@ -61,10 +61,16 @@ class Rules{
 
 		bool is_group_one_filled = false;
 		bool is_group_two_filled = false;
+		int no_of_blocks_in_group_one = 0;
+		int no_of_blocks_in_group_two = 0;
 		map<int, vector<string>> group_one;
 		map<int, vector<string>> group_two;	
 		map<int, vector<int>> group_one_decimal;
 		map<int, vector<int>> group_two_decimal;
+		map<int, vector<int>> group_one_ec_codes;
+		map<int, vector<int>> group_two_ec_codes;
+
+		vector<vector<int>> qr_matrix;
 
 		/**
          * Step 1:
@@ -131,7 +137,26 @@ class Rules{
         tuple<int> readLookUpTable();
         tuple<map<int, map<string, string>>> parseLookFileData(string file_data, vector<string> file_vector);
         tuple<string> fetchLookUpTableData(int lookup_key_id, string lookup_key);
-    public:
+    	
+		/*
+		Part - 4
+		Interleaving process - Data codewords & EC Code words 
+		*/
+
+
+		/*
+		Part - 5
+		Module Placemenet - Finder Patterns, Timing Patterns, Separators, Dark Module, Alignment Patterns 
+		*/
+		tuple<vector<vector<int>>> qrMatrixReserve();
+		tuple<vector<vector<int>>> finderPatternAlignment();
+		tuple<vector<vector<int>>> separatorPatternAlignment();
+		tuple<vector<vector<int>>> timingPatternAlignment();
+		tuple<vector<vector<int>>> darkModuleAlignment();
+		tuple<vector<vector<int>>> alignmentPatternAlignment();
+
+
+	public:
         // Rules(string msg="", int ec_level=1){
         //     this->msg = msg;
         //     this->ec_level = ec_level;
@@ -140,4 +165,6 @@ class Rules{
         tuple<int> checkTextType(string message=NULL);
         tuple<int> encodeData(string message, int type=0);
 		tuple<int> generateECCodes();
+		tuple<int> interLeaveDataAndECCodeWords();
+		tuple<int> modulePlacement();
 };

@@ -29,6 +29,8 @@ class QR{
                 tie(type) = r.checkTextType(this->qr_text);
                 r.encodeData(this->qr_text, type);
 				r.generateECCodes();
+				r.interLeaveDataAndECCodeWords();
+				r.modulePlacement();
             }catch(exception& e){
                 std::cerr << e.what() << '\n';
             }

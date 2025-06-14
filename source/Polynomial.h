@@ -40,18 +40,56 @@ class Polynomial{
 	int expMultiply(int first_exp, int second_exp);
 
 	/**
+	This function divides the two exponent terms
+	**/
+	int expDivide(int first_exp, int second_exp);
+
+
+	/**
 	This function multiplies two polynomials
 	**/
 	tuple<vector<int>> polyMultiply(vector<int> first_poly, vector<int> second_poly);
 
 	/**
+	This function divides two polynomial vector's which is
+	according to the GF field division
+
+	**/
+	tuple<vector<int>> polyDiv(vector<int> first_poly, vector<int> second_poly);
+
+	/**
 	This function generate EC codes words from degree
 	**/
-	tuple<vector<int>> generateECCodes(int degree);
+	tuple<map<int, vector<int>>,map<int, vector<int>>> generateECCodes(int degre, map<int, vector<int>> group_one_decimal, map<int, vector<int>> group_two_decimal);
 
 	/**
 	This function converts the binary encoded data string to integer
 	**/
 	tuple<vector<int>> convertEncodedBinaryToDecimal(vector<string> split_encoded_data_in_groups);
+
+	/**
+	This function will interleave the blocks code words like,
+	block 1: 1 3
+	block 2: 2 4
+	block 3: 5 6
+	block 4: 7 8
+	then,
+	interleave list: 1, 2, 5, 7, 3, 4, 6, 8
+	**/
+	tuple<vector<int>> interleaveDataCodewords(map<int, vector<int>> group_one_decimal, map<int, vector<int>> group_two_decimal);
+	
+
+	/**
+	This function will interleave the blocks error code words like,
+	block 1: 1 3
+	block 2: 2 4
+	block 3: 5 6
+	block 4: 7 8
+	then,
+	interleave list: 1, 2, 5, 7, 3, 4, 6, 8
+	**/
+	tuple<vector<int>> interleaveECCodewords(map<int, vector<int>> group_one_ec_codes, map<int, vector<int>> group_two_ec_codes);
+
+
 
 };
